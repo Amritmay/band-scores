@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'none'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Band Scores">
+<meta name="theme-color" content="#f9f9f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Band Scores</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f9; --surface: #ffffff; --text: #191919; --text-2: #666666; --grid: #e6e6e6;
+    --series-1: #257de0; --good: #0aac23; --serious: #f18a59; --warning: #fbb315; --critical: #dc3c3d;
+    --accent: #257de0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #0b0b0b; --surface: #191919; --text: #efefef; --text-2: #9c9c9c; --grid: #2c2c2c;
+      --series-1: #338ced; --accent: #338ced;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--page); color: var(--text);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) calc(24px + env(safe-area-inset-bottom)) env(safe-area-inset-left);
+  }
+  main { max-width: 560px; margin: 0 auto; padding: 0 16px; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 14px 0 6px; }
+  header h1 { font-size: 28px; margin: 0; letter-spacing: -0.02em; }
+  .sub { color: var(--text-2); font-size: 14px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-2); margin: 24px 0 8px; font-weight: 600; }
+  .card { background: var(--surface); border-radius: 14px; padding: 14px 16px; }
+  .btn {
+    appearance: none; border: 0; border-radius: 10px; padding: 10px 14px; font: inherit; font-weight: 600;
+    background: var(--accent); color: #fff; cursor: pointer;
+  }
+  .btn.secondary { background: var(--surface); color: var(--accent); }
+  .btn.danger { background: var(--surface); color: var(--critical); }
+  .btn:active { opacity: 0.7; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  .hero .label { font-size: 14px; color: var(--text-2); font-weight: 600; }
+  .hero .num { font-size: 44px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .hero .num small { font-size: 16px; color: var(--text-2); font-weight: 500; }
+  .hero .detail { font-size: 13px; color: var(--text-2); margin-top: 4px; }
+  .status { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; margin-top: 2px; }
+  .status .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .list .item { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--grid); gap: 12px; }
+  .list .item:first-child { border-top: 0; }
+  .list .k { font-weight: 500; }
+  .list .k small { display: block; color: var(--text-2); font-size: 12px; font-weight: 400; }
+  .list .v { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .list .v small { display: block; color: var(--text-2); font-size: 12px; }
+  .flag { background: var(--surface); border-left: 4px solid var(--warning); border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 14px; }
+  .seg { display: flex; background: var(--grid); border-radius: 9px; padding: 2px; margin-bottom: 10px; }
+  .seg button { flex: 1; border: 0; background: transparent; font: inherit; font-size: 13px; padding: 6px 4px; border-radius: 7px; color: var(--text); }
+  .seg button.on { background: var(--surface); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+  .chart { position: relative; touch-action: pan-y; }
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .chart .tip {
+    position: absolute; top: 0; pointer-events: none; background: var(--text); color: var(--surface);
+    font-size: 12px; padding: 4px 8px; border-radius: 6px; white-space: nowrap; transform: translateX(-50%); display: none;
+  }
+  .tablewrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 7px 6px; text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--text-2); font-weight: 600; font-size: 12px; }
+  tbody tr { border-top: 1px solid var(--grid); cursor: pointer; }
+  tbody tr.sel { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  details summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+  label.f { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid var(--grid); gap: 12px; }
+  label.f input, label.f select { font: inherit; width: 110px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--grid); background: var(--page); color: var(--text); text-align: right; }
+  .log { font: 12px/1.5 ui-monospace, Menlo, monospace; color: var(--text-2); white-space: pre-wrap; margin-top: 8px; }
+  .empty p { margin: 6px 0; }
+  .empty ol { padding-left: 20px; margin: 8px 0; }
+  .note { font-size: 13px; color: var(--text-2); }
+  .hidden { display: none !important; }
+  .daynav { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 10px; }
+  .daynav button { border: 0; background: var(--surface); color: var(--accent); font: inherit; font-size: 20px; width: 40px; height: 34px; border-radius: 9px; }
+  .daynav button:disabled { opacity: 0.3; }
+  .daynav .d { font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Band Scores</h1>
+      <div class="sub" id="subtitle">Computed on this phone</div>
+    </div>
+    <button class="btn" id="importBtn">Import</button>
+  </header>
+  <input type="file" id="fileInput" multiple class="hidden">
+  <div class="log card hidden" id="importLog"></div>
+
+  <section id="empty" class="card empty hidden">
+    <p><strong>No data yet.</strong> Import the files the Noise app exports:</p>
+    <ol>
+      <li>Sync your band in the Noise app.</li>
+      <li>Export the logs and save the files to the Files app.</li>
+      <li>Tap <strong>Import</strong> and select all of them: <code>firmware_logs-…</code>, <code>ZHDLogs…</code> and <code>rri_logs-…</code>.</li>
+    </ol>
+    <p class="note">Import once a day, late in the evening. The heart-rate, stress, breathing and temperature detail only covers the day you synced.</p>
+  </section>
+
+  <section id="dash" class="hidden">
+    <div class="daynav">
+      <button id="prevDay" aria-label="Previous night">‹</button>
+      <div class="d" id="dayLabel"></div>
+      <button id="nextDay" aria-label="Next night">›</button>
+    </div>
+    <div class="row">
+      <div class="card hero" id="sleepCard"></div>
+      <div class="card hero" id="recCard"></div>
+    </div>
+    <div id="flags"></div>
+
+    <h2>Sleep</h2>
+    <div class="card list" id="sleepList"></div>
+    <h2>Overnight vitals</h2>
+    <div class="card list" id="vitalsList"></div>
+    <h2>Activity</h2>
+    <div class="card list" id="actList"></div>
+
+    <h2>Last 30 days</h2>
+    <div class="card">
+      <div class="seg" id="trendSeg"></div>
+      <div class="chart" id="chart"><div class="tip" id="tip"></div></div>
+      <div class="note" id="chartNote"></div>
+    </div>
+
+    <h2>History</h2>
+    <div class="card tablewrap"><table id="hist"></table></div>
+  </section>
+
+  <h2>Settings</h2>
+  <div class="card">
+    <details id="settings">
+      <summary>Profile and scoring</summary>
+      <form id="cfgForm">
+        <label class="f">Height (cm)<input name="height_cm" type="number" inputmode="decimal" step="1"></label>
+        <label class="f">Weight (kg)<input name="weight_kg" type="number" inputmode="decimal" step="0.5"></label>
+        <label class="f">Age<input name="age" type="number" inputmode="numeric" step="1"></label>
+        <label class="f">Sex<select name="sex"><option value="male">Male</option><option value="female">Female</option></select></label>
+        <label class="f">Sleep need (hours)<input name="sleep_need_h" type="number" inputmode="decimal" step="0.25"></label>
+        <label class="f">Time zone (UTC offset, h)<input name="tz_h" type="number" inputmode="decimal" step="0.25"></label>
+        <div class="row" style="margin-top:10px"><button class="btn" type="submit">Save and recompute</button></div>
+        <p class="note" id="bandProfile"></p>
+      </form>
+    </details>
+    <details>
+      <summary>How the scores work</summary>
+      <div class="note">
+        <p><b>Sleep score</b> (0–100): duration 50 (against your sleep need), timing 30 (bedtime vs your own usual time over the last 14 nights, so a regular late schedule is fine), interruptions 20 (wake time and number of awakenings).</p>
+        <p><b>Recovery</b> (0–100, 50 = your normal): HRV (7-night average), resting heart rate and sleep score, each compared with your previous 60 days. Changes smaller than half a standard deviation count as no change. HRV joins after 14 nights with HRV.</p>
+        <p><b>Resting HR</b>: median sleeping heart rate. <b>HRV</b>: RMSSD in 5-minute windows with bad beats removed. <b>SpO2</b>: median and 10th percentile, with nothing added.</p>
+        <p><b>Load</b>: the band's GoMore training load, last 7 days against the 4-week weekly average. It shows a trend, not injury risk.</p>
+      </div>
+    </details>
+  </div>
+
+  <h2>Your data</h2>
+  <div class="card">
+    <p class="note" style="margin-top:0">Everything stays on this phone. The page can't make network requests: its security policy blocks them.</p>
+    <div class="row">
+      <button class="btn secondary" id="backupBtn">Back up</button>
+      <button class="btn secondary" id="restoreBtn">Restore</button>
+      <button class="btn danger" id="eraseBtn">Erase</button>
+    </div>
+    <input type="file" id="restoreInput" accept=".json,application/json" class="hidden">
+    <p class="note" id="storeInfo"></p>
+  </div>
+</main>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
